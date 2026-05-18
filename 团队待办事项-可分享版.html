@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>团队待办事项</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#f3f4f6;min-height:100vh}
+.app{max-width:660px;margin:0 auto;padding:20px;background:#fff;min-height:100vh}
+.app-header{display:flex;align-items:center;gap:10px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid #e5e7eb}
+.app-header svg{width:32px;height:32px;color:#3b82f6}
+.app-title{font-size:20px;font-weight:700;color:#1f2937}
+.share-hint{font-size:12px;color:#6b7280;margin-left:auto;background:#f3f4f6;padding:6px 12px;border-radius:6px}
+.stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.stat-card{background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:14px 12px;text-align:center}
+.stat-num{font-size:26px;font-weight:700;color:#1f2937;line-height:1.2}
+.stat-label{font-size:12px;color:#6b7280;margin-top:4px}
+.stat-card.blue{background:#eff6ff;border-color:#bfdbfe}
+.stat-card.green{background:#f0fdf4;border-color:#bbf7d0}
+.stat-card.orange{background:#fff7ed;border-color:#fed7aa}
+.stat-card.red{background:#fef2f2;border-color:#fecaca}
+.form-panel{background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:20px;margin-bottom:20px}
+.fp-title{font-size:14px;font-weight:600;color:#374151;margin-bottom:16px}
+.fg{display:flex;align-items:center;margin-bottom:12px}
+.fg:last-child{margin-bottom:0}
+.fg-label{width:96px;flex-shrink:0;font-size:13px;color:#4b5563}
+.fg input,.fg select{flex:1;height:36px;padding:0 12px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;color:#1f2937;background:#fff}
+.fg input:focus,.fg select:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.15)}
+.fg textarea{width:100%;min-height:72px;padding:10px 12px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;color:#1f2937;background:#fff;resize:vertical}
+.fg textarea:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.15)}
+.fp-row{display:flex;gap:12px;margin-top:14px}
+.btn-add{flex:1;height:40px;background:#3b82f6;color:#fff;border:none;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn-add:hover{background:#2563eb}
+.btn-add:active{background:#1d4ed8}
+.btn-add svg{width:18px;height:18px}
+.filter-panel{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px 20px;margin-bottom:16px;display:flex;flex-direction:column;gap:12px}
+.fp2{display:flex;align-items:center}
+.fp2-label{width:64px;flex-shrink:0;font-size:13px;color:#4b5563}
+.fp2 select{flex:1;height:34px;padding:0 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;color:#1f2937;background:#fff}
+.fp2 select:focus{outline:none;border-color:#3b82f6}
+.todo-list{display:flex;flex-direction:column;gap:12px}
+.todo-card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;transition:box-shadow .15s,border-color .15s}
+.todo-card:hover{box-shadow:0 4px 12px rgba(0,0,0,.06);border-color:#d1d5db}
+.todo-card.done{opacity:.65}
+.todo-card.done .tc-text{text-decoration:line-through;color:#9ca3af}
+.tc-header{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.tc-check{width:20px;height:20px;border:2px solid #d1d5db;border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+.tc-check.checked{background:#22c55e;border-color:#22c55e}
+.tc-check svg{width:12px;height:12px;color:#fff}
+.tc-text{flex:1;font-size:14px;color:#1f2937;line-height:1.5;word-break:break-word}
+.tc-del{width:32px;height:32px;border:none;background:transparent;cursor:pointer;color:#9ca3af;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tc-del:hover{background:#fef2f2;color:#ef4444}
+.tc-del svg{width:16px;height:16px}
+.tc-rows{display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px solid #f3f4f6}
+.tc-row{display:flex;align-items:center;gap:8px;font-size:12px}
+.tc-key{color:#6b7280;min-width:56px}
+.tc-val{display:inline-flex;align-items:center;gap:5px;color:#374151;font-weight:500}
+.tc-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500}
+.member-dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0}
+.empty-state{text-align:center;padding:48px 20px;color:#9ca3af}
+.empty-state svg{width:48px;height:48px;margin-bottom:12px;opacity:.5}
+.empty-state p{font-size:14px}
+.bottom-row{text-align:center;padding:20px;color:#9ca3af;font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="app-header">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+<span class="app-title">团队待办事项</span>
+</div>
+<div class="stats-bar">
+<div class="stat-card blue"><div class="stat-num total">0</div><div class="stat-label">全部任务</div></div>
+<div class="stat-card green"><div class="stat-num active">0</div><div class="stat-label">进行中</div></div>
+<div class="stat-card orange"><div class="stat-num done">0</div><div class="stat-label">已完成</div></div>
+<div class="stat-card red"><div class="stat-num overdue">0</div><div class="stat-label">已逾期</div></div>
+</div>
+<div class="form-panel">
+<div class="fp-title">新增任务</div>
+<div class="fg">
+<label class="fg-label">任务内容</label>
+<textarea id="todoText" placeholder="请输入任务内容"></textarea>
+</div>
+<div class="fg">
+<label class="fg-label">创建人</label>
+<select id="creator"><option value="0">孙宇萱</option><option value="1">郭慧君</option><option value="2">史诗翰</option><option value="3">张宇轩</option><option value="4">苏杭</option><option value="5">骆佳杰</option></select>
+</div>
+<div class="fg">
+<label class="fg-label">执行人</label>
+<select id="assignee"><option value="0">孙宇萱</option><option value="1">郭慧君</option><option value="2">史诗翰</option><option value="3">张宇轩</option><option value="4">苏杭</option><option value="5">骆佳杰</option></select>
+</div>
+<div class="fg">
+<label class="fg-label">优先级</label>
+<select id="priority"><option value="0">高</option><option value="1">中</option><option value="2">低</option></select>
+</div>
+<div class="fg">
+<label class="fg-label">创建时间</label>
+<input type="date" id="createDate">
+</div>
+<div class="fg">
+<label class="fg-label">预计交付</label>
+<input type="date" id="due">
+</div>
+<div class="fp-row">
+<button class="btn-add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>添加任务</button>
+</div>
+</div>
+<div class="filter-panel">
+<div class="fp2">
+<label class="fp2-label">任务进度</label>
+<select id="filterStatus"><option value="全部">全部</option><option value="进行中">进行中</option><option value="已完成">已完成</option></select>
+</div>
+<div class="fp2">
+<label class="fp2-label">执行人</label>
+<select id="filterAssignee"><option value="全部">全部</option><option value="0">孙宇萱</option><option value="1">郭慧君</option><option value="2">史诗翰</option><option value="3">张宇轩</option><option value="4">苏杭</option><option value="5">骆佳杰</option></select>
+</div>
+<div class="fp2">
+<label class="fp2-label">创建人</label>
+<select id="filterCreator"><option value="全部">全部</option><option value="0">孙宇萱</option><option value="1">郭慧君</option><option value="2">史诗翰</option><option value="3">张宇轩</option><option value="4">苏杭</option><option value="5">骆佳杰</option></select>
+</div>
+</div>
+<div class="todo-list" id="todoList">
+<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg><p>暂无任务</p></div>
+</div>
+<div class="bottom-row">共 <span id="totalCount">0</span> 项任务</div>
+</div>
+<script>
+(function(){
+var MEMBERS=[
+{name:'孙宇萱',color:'#534AB7'},
+{name:'郭慧君',color:'#185FA5'},
+{name:'史诗翰',color:'#3B6D11'},
+{name:'张宇轩',color:'#854F0B'},
+{name:'苏杭',color:'#993556'},
+{name:'骆佳杰',color:'#1D9E75'}
+];
+var PRIORITY=[{l:'高',c:'#dc2626',bg:'#fef2f2'},{l:'中',c:'#ea580c',bg:'#fff7ed'},{l:'低',c:'#16a34a',bg:'#f0fdf4'}];
+var todos=[];
+var filterStatus='全部';
+var filterAssignee='全部';
+var filterCreator='全部';
+function getToday(){
+var d=new Date();
+return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function fmtDate(ds){
+if(!ds)return'—';
+var d=new Date(ds+'T00:00:00');
+return(d.getMonth()+1)+'月'+d.getDate()+'日';
+}
+function isOverdue(ds){
+if(!ds)return false;
+var d=new Date(ds+'T00:00:00');
+var t=new Date();
+t.setHours(0,0,0,0);
+return d<t;
+}
+function getStats(){
+var total=todos.length;
+var done=todos.filter(function(t){return t.done;}).length;
+var active=total-done;
+var overdue=todos.filter(function(t){return!t.done&&isOverdue(t.due);}).length;
+return{total:total,done:done,active:active,overdue:overdue};
+}
+function render(){
+var stats=getStats();
+document.querySelector('.stat-num.total').textContent=stats.total;
+document.querySelector('.stat-num.active').textContent=stats.active;
+document.querySelector('.stat-num.done').textContent=stats.done;
+document.querySelector('.stat-num.overdue').textContent=stats.overdue;
+document.getElementById('totalCount').textContent=stats.total;
+var list=document.getElementById('todoList');
+var filtered=todos.filter(function(t){
+if(filterStatus!=='全部'&&(filterStatus==='已完成')!==t.done)return false;
+if(filterAssignee!=='全部'&&t.assignee!==filterAssignee)return false;
+if(filterCreator!=='全部'&&t.creator!==filterCreator)return false;
+return true;
+});
+if(filtered.length===0){
+list.innerHTML='<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg><p>暂无任务</p></div>';
+return;
+}
+var html='';
+filtered.forEach(function(t){
+var p=PRIORITY[t.priority];
+var aMem=MEMBERS[t.assignee];
+var cMem=MEMBERS[t.creator];
+var dueHtml='';
+if(t.due){
+if(!t.done&&isOverdue(t.due)){
+dueHtml='<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500;background:#fef2f2;color:#dc2626">已逾期 '+fmtDate(t.due)+'</span>';
+}else{
+dueHtml='<span class="tc-val">'+fmtDate(t.due)+'</span>';
+}
+}
+html+='<div class="todo-card'+(t.done?' done':'')+'">'+
+'<div class="tc-header">'+
+'<div class="tc-check'+(t.done?' checked':'')+' onclick="toggle('+t.id+')">'+(t.done?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>':'')+'</div>'+
+'<div class="tc-text">'+escHtml(t.text)+'</div>'+
+'<button class="tc-del" onclick="del('+t.id+')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14z"/></svg></button>'+
+'</div>'+
+'<div class="tc-rows">'+
+'<div class="tc-row"><span class="tc-key">执行人</span><span class="tc-val"><span class="member-dot" style="background:'+aMem.color+'"></span>'+aMem.name+'</span></div>'+
+'<div class="tc-row"><span class="tc-key">创建人</span><span class="tc-val"><span class="member-dot" style="background:'+cMem.color+'"></span>'+cMem.name+'</span></div>'+
+'<div class="tc-row"><span class="tc-key">创建时间</span><span class="tc-val">'+fmtDate(t.createDate)+'</span></div>'+
+'<div class="tc-row"><span class="tc-key">预计交付</span>'+dueHtml+'</div>'+
+'<div class="tc-row"><span class="tc-key">优先级</span><span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500;background:'+p.bg+';color:'+p.c+'">'+p.l+'</span></div>'+
+'</div></div>';
+});
+list.innerHTML=html;
+}
+function escHtml(s){
+return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+window.toggle=function(id){
+var t=todos.find(function(x){return x.id===id;});
+if(t)t.done=!t.done;
+render();
+};
+window.del=function(id){
+todos=todos.filter(function(x){return x.id!==id;});
+render();
+};
+document.addEventListener('DOMContentLoaded',function(){
+document.getElementById('createDate').value=getToday();
+document.querySelector('.btn-add').addEventListener('click',function(){
+var text=document.getElementById('todoText').value.trim();
+var creator=parseInt(document.getElementById('creator').value);
+var assignee=parseInt(document.getElementById('assignee').value);
+var priority=parseInt(document.getElementById('priority').value);
+var createDate=document.getElementById('createDate').value;
+var due=document.getElementById('due').value;
+if(!text){alert('请输入任务内容');return;}
+todos.push({id:Date.now(),text:text,creator:creator,assignee:assignee,priority:priority,createDate:createDate,due:due,done:false});
+document.getElementById('todoText').value='';
+document.getElementById('due').value='';
+document.getElementById('createDate').value=getToday();
+render();
+});
+document.getElementById('filterStatus').addEventListener('change',function(){
+filterStatus=this.value;render();
+});
+document.getElementById('filterAssignee').addEventListener('change',function(){
+filterAssignee=this.value;render();
+});
+document.getElementById('filterCreator').addEventListener('change',function(){
+filterCreator=this.value;render();
+});
+render();
+});
+})();
+</script>
+</body>
+</html>
